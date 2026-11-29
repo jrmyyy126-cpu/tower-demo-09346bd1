@@ -236,7 +236,7 @@ footer{padding:30px 20px 50px;text-align:center;color:rgba(244,239,230,.42);font
     </div>
   </section>
   <section id="floors">
-    <div class="sec-head"><div class="eyebrow">Stacking plan</div><h2>Floor by floor</h2><p>Tap a level to light it up on the tower and open its floor plan. All figures are sample data.</p></div>
+    <div class="sec-head"><div class="eyebrow">Stacking plan</div><h2>Floor by floor</h2><p>Tap a level to slide that floor out of the tower and into the Type A plan. All figures are sample data.</p></div>
     <div class="stack" id="stack"></div>
   </section>
   <section id="gallery">
@@ -5529,7 +5529,7 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
     const ks=1-Math.exp(-dt/TAU_SMOOTH), nA=offA+(tA-offA)*ks, nE=offE+(tE-offE)*ks, dA=nA-offA, dE=nE-offE; offA=nA; offE=nE;
     if(Math.abs(dA)+Math.abs(dE)<1e-6) return;
     const tour=document.getElementById('tour');
-    if(T.mode!=='tower'||T.cur()>=0||document.body.classList.contains('touring')||(tour&&tour.classList.contains('on'))||(window.__cindy&&window.__cindy.openingDone&&!window.__cindy.openingDone())||scrollY>innerHeight*.6) return;
+    if(T.mode!=='tower'||T.cur()>=0||document.body.classList.contains('touring')||document.body.classList.contains('drawer-on')||(tour&&tour.classList.contains('on'))||(window.__cindy&&window.__cindy.openingDone&&!window.__cindy.openingDone())||scrollY>innerHeight*.6) return;
     const d=T.dbg(), cam=d.cam, tg=d.ctl.target, rx=cam.position.x-tg.x, ry=cam.position.y-tg.y, rz=cam.position.z-tg.z;
     const rh=Math.hypot(rx,rz), r=Math.hypot(rh,ry); if(r<1) return;
     const az=Math.atan2(rx,rz)+dA, el=clamp(Math.atan2(ry,rh)+dE,.08,1.45);
@@ -5549,7 +5549,7 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
 (function(){
   /* Scroll cinema: scrolling off the hero lifts and eases the camera back while the hero copy drifts away; sections below rise into place. Scroll-driven, no extra rendering, fully reversible. */
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches; if(reduce) return;
-  const copy=document.getElementById('heroCopy'); let applied=0, queued=false;
+  const copy=document.getElementById('heroCopy'); let applied=0, queued=false, heldDrawer=false;
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), E_UP=.32, R_OUT=.22;
   function tick(){
     queued=false;
@@ -5558,8 +5558,10 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
     if(Math.abs(s-applied)<1e-4) return;
     const T=window.__tower; let d=null; try{ d=T&&T.dbg&&T.dbg(); }catch(e){}
     const tour=document.getElementById('tour');
+    const drawer=document.body.classList.contains('drawer-on');
     const busy=!d||T.mode!=='tower'||T.cur()>=0||document.body.classList.contains('touring')||(tour&&tour.classList.contains('on'))||(window.__cindy&&window.__cindy.openingDone&&!window.__cindy.openingDone());
-    if(busy) return; /* camera owned elsewhere (opening/tour/plan): keep the delta and apply it once released */
+    if(busy||drawer){ if(drawer) heldDrawer=true; return; } /* camera owned elsewhere: keep the delta and apply it once released, except a floor-slide which restores its own camera */
+    if(heldDrawer){ heldDrawer=false; applied=s; return; }
     {
       const cam=d.cam, tg=d.ctl.target, rx=cam.position.x-tg.x, ry=cam.position.y-tg.y, rz=cam.position.z-tg.z;
       const rh=Math.hypot(rx,rz), r=Math.hypot(rh,ry);
@@ -5949,6 +5951,459 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
   }
   let tries=0;
   (function wait(){ const od=C().openingDone; if((od&&!od())||!C().openBook){ if(++tries<80) return setTimeout(wait,250); } setTimeout(build,350); })();
+})();
+</script>
+
+<style>
+/* Floor drawer: the plan sits beside this panel, never under it. */
+body.drawer-on #heroCopy,
+body.drawer-on .chips,
+body.drawer-on #floorTag,
+body.drawer-on #hoverTag,
+body.drawer-on #sheet,
+body.drawer-on #tod,
+body.drawer-on #shortPill,
+body.drawer-on #crumbs,
+body.drawer-on #viewChip,
+body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
+#dp{position:absolute;z-index:8;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);padding:12px 12px 10px;border-radius:18px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s ease,transform .4s cubic-bezier(.2,.7,.2,1)}
+#dp.in{opacity:1;transform:none;pointer-events:auto}
+#dp h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;margin:2px 0 4px}
+#dp .dp-meta{margin:0;color:var(--cream);font-size:14px}
+#dp .dp-note{margin:4px 0 0;color:var(--mute);font-size:12px;line-height:1.35}
+#dp .dp-rooms{display:flex;gap:6px;margin:10px 0 8px}
+#dp .dp-rooms button{flex:1;min-width:0;min-height:44px;padding:6px 4px;border-radius:12px;border:1px solid rgba(244,239,230,.2);font-size:12px;line-height:1.2;text-align:center}
+#dp .dp-rooms button.on{border-color:rgba(232,180,106,.85);background:rgba(232,180,106,.16);color:var(--gold2)}
+#dp #dpBack{width:100%;justify-content:center;height:44px}
+@media(min-width:860px){
+  #dp{left:auto;right:28px;top:96px;bottom:auto;width:300px;padding:16px 16px 14px;transform:translateY(8px)}
+  #dp h2{font-size:36px}
+  #dp .dp-rooms{flex-direction:column}
+  #dp .dp-rooms button{text-align:left;padding:0 14px;font-size:14.5px;height:42px;min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){#dp{transition:none}}
+</style>
+<div id="dp" class="glass" role="dialog" aria-label="Type A plan" aria-hidden="true">
+  <div class="eyebrow" id="dpLv"></div>
+  <h2>Type A</h2>
+  <p class="dp-meta">649 sq ft · 2 bed · 2 bath</p>
+  <p class="dp-note">Tap a room to step inside.</p>
+  <div class="dp-rooms" role="group" aria-label="Type A rooms">
+    <button type="button" data-hot="living">Living room</button>
+    <button type="button" data-hot="bed1">Primary bedroom</button>
+    <button type="button" data-hot="bath1">Primary bath</button>
+  </div>
+  <button type="button" class="btn btn-ghost" id="dpBack">Back to tower</button>
+</div>
+<script>
+(function(){
+  /* One-shot floor drawer. A stack/spine tap slides that floor band out of the live tower,
+     dims the other floors, then turns and tilts the same object into the Type A plan.
+     Nothing runs per frame once the tween has settled. */
+  const T=()=>window.__tower;
+  const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero=document.getElementById('hero');
+  const dp=document.getElementById('dp');
+  if(!hero||!dp) return;
+  hero.appendChild(dp);
+
+  const SLIDE=20, ROT_X=0.7, ROT_Y=-0.35, ROT_Z=0.02, SCALE=1.42;
+  const sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+  const norm=s=>String(s||'').replace(/\s/g,'').replace(/[–—-]/g,'-');
+  const LV=['L1','L2-L4','L5','L6-L9','L10','L11-L13','L14','L15-L17'];
+  const rows=()=>[...document.querySelectorAll('#stack > button')];
+  function indexOfRow(row){
+    const lv=row.querySelector('.lvl');
+    if(!lv) return -1;
+    const n=norm(lv.textContent);
+    return LV.findIndex(s=>norm(s)===n);
+  }
+
+  /* Type A room slabs, copied from the existing unit model (metres). Hotspots are the real floor shapes. */
+  const PLAN=[
+    {id:'bed2', x0:0, z0:3.93, x1:3.11, z1:7.40, color:0xc9a27a},
+    {id:'bath2', x0:0, z0:2.31, x1:3.11, z1:3.93, color:0xc5c2bc},
+    {id:'yard', x0:0, z0:0, x1:2.58, z1:2.31, color:0xb7b3ac},
+    {id:'kitchen', x0:2.58, z0:0, x1:5.50, z1:1.77, color:0xd9d3c6},
+    {id:'living', x0:3.11, z0:1.77, x1:7.13, z1:5.85, color:0xe0c79a, hot:'living'},
+    {id:'balcony', x0:3.11, z0:5.85, x1:5.80, z1:7.40, color:0xb7c0b4},
+    {id:'bal2', x0:5.80, z0:5.85, x1:7.13, z1:7.40, color:0xaeb6ab},
+    {id:'bed1', x0:7.13, z0:1.77, x1:9.95, z1:5.85, color:0xd7b48c, hot:'bed1'},
+    {id:'bath1', x0:8.20, z0:0, x1:9.95, z1:1.77, color:0xd4d0c8, hot:'bath1'},
+    {id:'entry', x0:5.50, z0:0, x1:8.20, z1:1.77, color:0xcdb892}
+  ];
+  const CX=9.95/2, CZ=7.40/2;
+
+  let phase='off', current=-1, proxy={t:0}, raf=0;
+  let pivot=null, cut=null, hotMeshes=[], cutMats=[], swapped=[], home=null;
+  let cam0=null, tgt0=null, camPush=null, tgtPush=null, camPlan=null, tgtPlan=null;
+  let finBase=null, fin0=0, fin1=0, ar0=false, shAuto=true, V3, Mesh, Geo, Mat, ray, canvas;
+  let hoverId='';
+
+  function api(){ const t=T(); return t&&t.dbg?t.dbg():null; }
+  function phone(){ return hero.clientWidth<860; }
+
+  function ensureCut(d){
+    if(cut) return;
+    const g=d.groups[0];
+    g.root.traverse(o=>{
+      if(Mesh||!o.isMesh||!o.geometry||!o.geometry.parameters||o.geometry.parameters.depth===undefined) return;
+      Mesh=o.constructor; Geo=o.geometry.constructor;
+    });
+    Mat=g.shellMat.constructor;
+    V3=d.V3;
+    const box=new Geo(1,1,1);
+    cut=new g.root.constructor();
+    cut.name='typeAPlan';
+    cut.scale.setScalar(SCALE);
+    const add=(x,y,z,w,h,dpt,color,hot)=>{
+      const mat=new Mat({color});
+      if(mat.emissive){ mat.emissive.setHex(color); mat.emissiveIntensity=0.42; }
+      mat.transparent=true; mat.opacity=0; mat.depthWrite=false;
+      const m=new Mesh(box, mat);
+      m.position.set(x-CX, y, z-CZ);
+      m.scale.set(Math.max(0.02,w), Math.max(0.02,h), Math.max(0.02,dpt));
+      m.castShadow=m.receiveShadow=false;
+      if(hot){ m.userData.hot=hot; m.userData.base=color; hotMeshes.push(m); }
+      cut.add(m); cutMats.push(mat); return m;
+    };
+    const wall=(x,z,w,dpt,h,y,color)=>add(x, (y==null?0.08+h/2:y), z, w, h, dpt, color||0xefeae2);
+    PLAN.forEach(r=>add((r.x0+r.x1)/2, 0.045, (r.z0+r.z1)/2, r.x1-r.x0, 0.09, r.z1-r.z0, r.color, r.hot||null));
+    /* Cutaway shell: tall along the back edge, open toward the camera (+Z, the balcony). */
+    wall(CX, 0.06, 9.95, 0.1, 0.72);
+    wall(0.06, 3.7, 0.1, 7.3, 0.42);
+    wall(9.89, 2.92, 0.1, 5.85, 0.42);
+    wall(1.55, 7.34, 3.0, 0.08, 0.36);
+    wall(4.5, 7.34, 2.6, 0.06, 0.14, 0.14, 0x2a2c30);
+    wall(3.11, 5.66, 0.08, 3.4, 0.42);
+    wall(7.13, 3.81, 0.08, 4.0, 0.42);
+    wall(1.55, 3.93, 3.0, 0.08, 0.4);
+    wall(4.6, 1.77, 4.4, 0.08, 0.38);
+    wall(9.05, 1.77, 1.7, 0.08, 0.4);
+    /* A few blocks so the three hotspot rooms read before you tap them. */
+    add(6.55, 0.32, 4.3, 0.95, 0.42, 2.2, 0x8d8578);
+    add(8.7, 0.3, 3.9, 1.85, 0.36, 1.5, 0xf4f1ea);
+    add(9.2, 0.28, 1.05, 0.9, 0.32, 0.75, 0xf7f7f5);
+    cut.visible=false;
+    cut.traverse(o=>{ if(o.isMesh) o.frustumCulled=false; });
+    ray=new d.RC();
+  }
+
+  function viewOffset(tilt){
+    const d=api(); if(!d) return;
+    const cam=d.cam, w=hero.clientWidth, h=hero.clientHeight;
+    cam.aspect=w/Math.max(1,h);
+    if(phone()){
+      cam.clearViewOffset();
+    }else{
+      const x=-w*0.14*(1-tilt)+w*0.22*tilt;
+      cam.setViewOffset(w, h, x, 0, w, h);
+    }
+    cam.updateProjectionMatrix();
+  }
+
+  function setFins(s, dz){
+    const d=api(); if(!d||!finBase) return;
+    const fins=d.ge.fins, a=fins.instanceMatrix.array, b=finBase;
+    const exact=s>0.999&&Math.abs(dz)<1e-3;
+    for(let i=fin0;i<fin1;i++){
+      const o=i*16;
+      if(exact){ for(let k=0;k<16;k++) a[o+k]=b[o+k]; continue; }
+      const k=Math.max(0.001,s);
+      for(let c=0;c<12;c++) a[o+c]=b[o+c]*k;
+      a[o+12]=b[o+12]; a[o+13]=b[o+13]; a[o+14]=b[o+14]+dz; a[o+15]=b[o+15];
+    }
+    fins.instanceMatrix.needsUpdate=true;
+  }
+
+  function apply(t){
+    const d=api(); if(!d||!pivot) return;
+    const slide=sm(Math.min(1, t/0.42));
+    const tilt=sm(t<=0.34?0:(t-0.34)/0.66);
+    const g=d.groups[current];
+    pivot.position.set(home.x, home.y, home.z+SLIDE*slide);
+    pivot.rotation.order='YXZ';
+    pivot.rotation.set(ROT_X*tilt, ROT_Y*tilt, ROT_Z*tilt);
+    const finS=1-tilt, finZ=SLIDE*slide*(1-tilt);
+    setFins(finS, finZ);
+    const dim=0.08+0.92*(1-Math.max(slide, tilt));
+    d.groups.forEach((grp,idx)=>{
+      if(idx===current) return;
+      const e=grp.baseEmissive*dim;
+      grp.mats.forEach(m=>{ m.emissiveIntensity=e; });
+      if(grp.shellMat){ grp.shellMat.opacity=0; grp.shell.visible=false; }
+    });
+    const mass=1-sm(Math.max(0,(tilt-0.12)/0.7));
+    swapped.forEach(({mat})=>{
+      mat.opacity=mass;
+      mat.transparent=mass<0.98;
+      mat.depthWrite=mass>0.45;
+    });
+    if(g) g.root.visible=mass>0.03;
+    const cutOp=sm(Math.max(0,(tilt-0.22)/0.62));
+    if(cut){
+      cut.visible=cutOp>0.02;
+      const solid=cutOp>0.97;
+      cutMats.forEach(m=>{
+        m.opacity=cutOp;
+        m.transparent=!solid;
+        m.depthWrite=solid||cutOp>0.5;
+      });
+    }
+    const w0=(1-slide)*(1-tilt), ws=slide*(1-tilt), wt=tilt;
+    const cam=d.cam, ctl=d.ctl;
+    cam.position.set(0,0,0).addScaledVector(cam0,w0).addScaledVector(camPush,ws).addScaledVector(camPlan,wt);
+    ctl.target.set(0,0,0).addScaledVector(tgt0,w0).addScaledVector(tgtPush,ws).addScaledVector(tgtPlan,wt);
+    viewOffset(tilt);
+    const show=tilt>0.72&&phase!=='back';
+    dp.classList.toggle('in', show);
+    dp.setAttribute('aria-hidden', show?'false':'true');
+  }
+
+  function tween(to, done){
+    cancelAnimationFrame(raf);
+    const from=proxy.t;
+    if(reduce()||Math.abs(to-from)<0.001){ proxy.t=to; apply(to); done&&done(); return; }
+    const dur=Math.max(420, Math.abs(to-from)*2100);
+    const t0=performance.now();
+    (function frame(now){
+      const u=Math.min(1,(now-t0)/dur);
+      proxy.t=from+(to-from)*u;
+      apply(proxy.t);
+      if(u<1 && (phase==='go'||phase==='back')) raf=requestAnimationFrame(frame);
+      else done&&done();
+    })(t0);
+  }
+
+  function highlight(id){
+    hoverId=id||'';
+    hotMeshes.forEach(m=>{
+      const on=m.userData.hot===hoverId;
+      m.material.color.setHex(on?0xf6d29b:m.userData.base);
+    });
+    dp.querySelectorAll('[data-hot]').forEach(b=>b.classList.toggle('on', b.dataset.hot===hoverId));
+  }
+
+  function blocked(){
+    const on=id=>{ const e=document.getElementById(id); return e&&(e.classList.contains('on')||e.classList.contains('open')); };
+    return on('book')||on('unitA')||on('taGal')||on('taLb')||on('shortlist')||on('finder');
+  }
+
+  function enter(hot){
+    const c=window.__cindy||{};
+    highlight(hot);
+    if(!c.openUnitA) return;
+    c.openUnitA().then(()=>{ try{ c.enterRoom&&c.enterRoom(hot); }catch(e){} }).catch(()=>{});
+  }
+
+  function cleanup(){
+    cancelAnimationFrame(raf);
+    const d=api();
+    setFins(1, 0);
+    swapped.forEach(({o, orig, mat})=>{ o.material=orig; mat.dispose&&mat.dispose(); });
+    swapped=[];
+    if(d){
+      d.groups.forEach(g=>{
+        g.root.visible=true;
+        g.mats.forEach(m=>{ m.emissiveIntensity=g.baseEmissive; });
+      });
+      if(pivot && d.groups[current]){
+        pivot.position.set(home.x, home.y, home.z);
+        pivot.rotation.set(0,0,0);
+        pivot.updateMatrixWorld(true);
+        d.scene.attach(d.groups[current].root);
+      }
+      if(pivot){ pivot.removeFromParent(); pivot=null; }
+      if(cut){ cut.removeFromParent(); cut.visible=false; }
+      d.ge.fins.frustumCulled=true;
+      if(d.rd.shadowMap){ d.rd.shadowMap.autoUpdate=shAuto; d.rd.shadowMap.needsUpdate=true; }
+      d.ctl.autoRotate=ar0;
+      d.ctl.enabled=true;
+    }
+    document.body.classList.remove('drawer-on');
+    dp.classList.remove('in');
+    dp.setAttribute('aria-hidden','true');
+    highlight('');
+    if(canvas) canvas.style.cursor='';
+    current=-1; home=null;
+    requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+  }
+
+  function begin(i){
+    const d=api(); if(!d) return;
+    const g=d.groups[i]; if(!g) return;
+    ensureCut(d);
+    current=i;
+    phase='go';
+    document.body.classList.add('drawer-on');
+    const lv=rows().find(r=>indexOfRow(r)===i);
+    document.getElementById('dpLv').textContent=lv&&lv.querySelector('.lvl')?lv.querySelector('.lvl').textContent.replace(/\s+/g,' ').trim():LV[i];
+    highlight('');
+    if(!finBase) finBase=Float32Array.from(d.ge.fins.instanceMatrix.array);
+    const counts=d.ge.finCounts;
+    fin1=counts[i]; fin0=i?counts[i-1]:0;
+    d.ge.fins.frustumCulled=false;
+    const midY=(g.y0+g.y1)/2;
+    pivot=new g.root.constructor();
+    pivot.position.set(g.ox, midY, 0);
+    home={x:g.ox, y:midY, z:0};
+    d.scene.add(pivot);
+    pivot.attach(g.root);
+    pivot.add(cut);
+    cut.position.set(0, 0.15, 0);
+    cut.rotation.set(0,0,0);
+    swapped=[];
+    g.root.traverse(o=>{
+      if(!o.isMesh||!o.material||Array.isArray(o.material)) return;
+      if(o===g.hit||o===g.shell||o.material.visible===false) return;
+      const orig=o.material, mat=orig.clone();
+      mat.transparent=true; mat.opacity=1; mat.depthWrite=true; mat.needsUpdate=true;
+      o.material=mat;
+      swapped.push({o, orig, mat});
+    });
+    const cam=d.cam, ctl=d.ctl;
+    if(window.gsap){ window.gsap.killTweensOf(cam.position); window.gsap.killTweensOf(ctl.target); }
+    cam0=cam.position.clone(); tgt0=ctl.target.clone();
+    const ph=phone();
+    camPush=new V3(g.ox+(ph?16:26), midY+(ph?7:9), ph?52:46);
+    tgtPush=new V3(g.ox, midY, SLIDE*0.45);
+    pivot.rotation.order='YXZ';
+    pivot.rotation.set(ROT_X, ROT_Y, ROT_Z);
+    pivot.position.z=SLIDE;
+    pivot.updateMatrixWorld(true);
+    const c=new V3(); pivot.getWorldPosition(c);
+    camPlan=new V3(c.x+(ph?0:8), c.y+(ph?33:18), c.z+(ph?28:16));
+    tgtPlan=new V3(c.x+(ph?0:-2), c.y, c.z);
+    pivot.rotation.set(0,0,0); pivot.position.z=0;
+    ctl.autoRotate=false; ctl.enabled=false;
+    shAuto=d.rd.shadowMap?d.rd.shadowMap.autoUpdate:true;
+    if(d.rd.shadowMap) d.rd.shadowMap.autoUpdate=false;
+    canvas=d.rd.domElement;
+    proxy.t=0; apply(0);
+    tween(1, ()=>{ if(phase==='go'){ phase='plan'; apply(1); } });
+  }
+
+  function openDrawer(i){
+    if(i<0) return;
+    if(phase==='go'||phase==='back') return;
+    if(phase==='plan'){
+      if(i===current) return;
+      const next=i;
+      back(()=>openDrawer(next));
+      return;
+    }
+    if(document.body.classList.contains('touring')) return;
+    const t=T();
+    if(!t||t.mode!=='tower') return;
+    if(blocked()) return;
+    try{ if(typeof t.cur==='function'&&t.cur()>=0) t.deselect(); }catch(e){}
+    const d0=api();
+    if(d0){
+      ar0=d0.ctl.autoRotate; d0.ctl.autoRotate=false;
+      canvas=d0.rd.domElement;
+      if(window.gsap){ window.gsap.killTweensOf(d0.cam.position); window.gsap.killTweensOf(d0.ctl.target); }
+    }
+    const top=Math.abs(hero.getBoundingClientRect().top);
+    const wait=top>4?(reduce()?0:480):0;
+    if(wait) hero.scrollIntoView({behavior:'smooth'});
+    phase='go';
+    document.body.classList.add('drawer-on');
+    setTimeout(()=>{
+      if(phase!=='go') return;
+      try{ begin(i); }
+      catch(err){
+        console.error(err);
+        cleanup(); phase='off';
+        try{ T().selectGroup(i, true); }catch(e){}
+      }
+    }, wait);
+  }
+
+  function back(then){
+    if(phase==='off'){ then&&then(); return; }
+    phase='back';
+    dp.classList.remove('in');
+    dp.setAttribute('aria-hidden','true');
+    const g=api()&&api().groups[current];
+    if(g) g.root.visible=true;
+    tween(0, ()=>{ cleanup(); phase='off'; then&&then(); });
+  }
+
+  function pickHot(ev){
+    const d=api(); if(!d||!ray||!canvas||phase!=='plan') return null;
+    const r=canvas.getBoundingClientRect();
+    const x=((ev.clientX-r.left)/r.width)*2-1;
+    const y=-((ev.clientY-r.top)/r.height)*2+1;
+    const p=new V3(x,y,0.5).unproject(d.cam);
+    ray.set(d.cam.position, p.sub(d.cam.position).normalize());
+    const h=ray.intersectObjects(hotMeshes, false)[0];
+    return h?h.object:null;
+  }
+
+  const stack=document.getElementById('stack');
+  if(stack) stack.addEventListener('click', e=>{
+    const row=e.target.closest&&e.target.closest('#stack > button');
+    if(!row) return;
+    const i=indexOfRow(row);
+    if(i<0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openDrawer(i);
+  }, true);
+
+  dp.addEventListener('click', e=>{
+    const b=e.target.closest&&e.target.closest('[data-hot]');
+    if(b){ enter(b.dataset.hot); return; }
+    if(e.target.closest&&e.target.closest('#dpBack')) back();
+  });
+  dp.querySelectorAll('[data-hot]').forEach(b=>{
+    b.addEventListener('pointerenter', ()=>{ if(phase==='plan') highlight(b.dataset.hot); });
+    b.addEventListener('pointerleave', ()=>{ if(hoverId===b.dataset.hot) highlight(''); });
+  });
+
+  function onCanvas(e){
+    const c=canvas||(api()&&api().rd&&api().rd.domElement);
+    return !!(c&&e.target===c);
+  }
+  function onDown(e){
+    if(phase==='off'||!onCanvas(e)) return;
+    e.stopPropagation();
+  }
+  function onMove(e){
+    if(phase==='off'||!onCanvas(e)) return;
+    e.stopPropagation();
+    if(phase!=='plan') return;
+    const hit=pickHot(e);
+    const id=hit?hit.userData.hot:'';
+    if(id!==hoverId) highlight(id);
+    canvas.style.cursor=id?'pointer':'';
+  }
+  function onUp(e){
+    if(phase==='off'||!onCanvas(e)) return;
+    e.stopPropagation();
+    if(phase!=='plan') return;
+    const hit=pickHot(e);
+    if(hit) enter(hit.userData.hot);
+  }
+  window.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('pointermove', onMove, true);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('keydown', e=>{
+    if(e.key!=='Escape'||phase==='off'||blocked()) return;
+    e.stopPropagation();
+    e.preventDefault();
+    back();
+  }, true);
+  window.addEventListener('resize', ()=>{ if(phase!=='off') viewOffset(sm(proxy.t<=0.34?0:(proxy.t-0.34)/0.66)); });
+
+  window.__cindy=window.__cindy||{};
+  window.__cindy.floorDrawer={
+    open:openDrawer,
+    close:back,
+    phase:()=>phase,
+    index:()=>current,
+    progress:()=>proxy.t
+  };
 })();
 </script>
 </body>
