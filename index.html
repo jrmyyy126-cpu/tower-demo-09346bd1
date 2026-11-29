@@ -5334,7 +5334,7 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
 
 <script>
 (function(){
-  /* Opening shot: the page opens on a bright afternoon, the camera glides in, and the sun sets in front of you: sky deepens, stars appear, windows light up, ending on the dark dusk hero. Plays once per visit; any tap skips to dusk. */
+  /* Opening shot: the page opens already at dusk (no daylight frame, no sunset wait) and the camera makes one short glide in onto the lit tower. Plays once per visit; any tap skips it. */
   const lift=()=>document.documentElement.classList.remove('pre-open');
   try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('opening-seen')){ lift(); return; } }catch(e){ lift(); return; }
   setTimeout(lift,6000);
@@ -5359,12 +5359,13 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
     const r1=Math.hypot(rel.x,rel.z), a1=Math.atan2(rel.x,rel.z), y1=rel.y;
     const r0=Math.min(r1*1.45,235), a0=a1-1.05, yy0=y1+Math.max(8,r1*.28);
     const ar0=ctl.autoRotate, sm0=rd.shadowMap?rd.shadowMap.autoUpdate:true;
-    const DUR=6800, K0=.08; let t0=null, el=0, done=false, lastK=-1, fr=0, lastPush=0;
+    const DUR=3000, K0=1; let w0=0, t0=null, el=0, done=false, lastK=-1, fr=0, lastPush=0;
     ctl.autoRotate=false;
     if(rd.shadowMap) rd.shadowMap.autoUpdate=false; /* refreshed every few frames while the sun moves */
     const ease=x=>1-Math.pow(1-x,3), sm=x=>x*x*(3-2*x);
-    set(K0);
-    /* start showing the canvas on the next frames: it was hidden to avoid a flash of dusk before the afternoon loads */
+    set(K0); lastK=K0; /* dusk from the first frame */
+    if(rd.shadowMap) rd.shadowMap.needsUpdate=true; /* sun is fixed at dusk: one shadow pass, not one every few frames */
+    /* start showing the canvas on the next frames, once the dusk scene has drawn */
     requestAnimationFrame(()=>requestAnimationFrame(lift));
     function finish(ev){
       if(done) return; done=true;
@@ -5382,16 +5383,13 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
     ['pointerdown','touchstart','wheel','keydown'].forEach(e=>window.addEventListener(e,finish,{capture:true,passive:true}));
     function frame(now){
       if(done) return;
-      if(t0===null){ t0=now; el=0; } else { el+=Math.min(66,Math.max(0,now-t0)); t0=now; } /* clamp hitches (first-frame shader compile, tab switch): the glide pauses instead of jumping ahead */
+      if(t0===null){ t0=now; w0=now; el=0; } else { el+=Math.min(66,Math.max(0,now-t0)); t0=now; el=Math.max(el,now-w0-1200); } /* clamp hitches (first-frame shader compile): the glide pauses instead of jumping ahead, but never trails wall-clock by more than ~1.2s, so slow GPUs still finish in ~4s */
       const tour=document.getElementById('tour');
       if(tour&&tour.classList.contains('on')) return finish();
       const f=Math.min(1,el/DUR), c=ease(f);
       const a=a0+(a1-a0)*c, r=r0+(r1-r0)*c, y=yy0+(y1-yy0)*c;
       cam.position.set(tgt.x+Math.sin(a)*r, tgt.y+y, tgt.z+Math.cos(a)*r);
       /* sunset runs over the middle of the glide, ~30fps updates */
-      const k=K0+(1-K0)*sm(Math.min(1,Math.max(0,(f-.08)/.84)));
-      if(now-lastPush>48&&Math.abs(k-lastK)>.003){ lastPush=now; lastK=k; set(k); } /* ~20 updates/s: windows, stars and sky change slowly */
-      if(rd.shadowMap&&(++fr%10===0)) rd.shadowMap.needsUpdate=true;
       if(f>=1) return finish();
       requestAnimationFrame(frame);
     }
@@ -5974,7 +5972,8 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
 #dp .dp-rooms{display:flex;gap:6px;margin:10px 0 8px}
 #dp .dp-rooms button{flex:1;min-width:0;min-height:44px;padding:6px 4px;border-radius:12px;border:1px solid rgba(244,239,230,.2);font-size:12px;line-height:1.2;text-align:center}
 #dp .dp-rooms button.on{border-color:rgba(232,180,106,.85);background:rgba(232,180,106,.16);color:var(--gold2)}
-#dp #dpBack{width:100%;justify-content:center;height:44px}
+#dp #dpBack,#dp #dpBook{width:100%;justify-content:center;height:44px}
+#dp #dpBook{margin-bottom:6px}
 @media(min-width:860px){
   #dp{left:auto;right:28px;top:96px;bottom:auto;width:300px;padding:16px 16px 14px;transform:translateY(8px)}
   #dp h2{font-size:36px}
@@ -5993,6 +5992,7 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
     <button type="button" data-hot="bed1">Primary bedroom</button>
     <button type="button" data-hot="bath1">Primary bath</button>
   </div>
+  <button type="button" class="btn btn-gold" id="dpBook">Book a viewing</button>
   <button type="button" class="btn btn-ghost" id="dpBack">Back to tower</button>
 </div>
 <script>
@@ -6164,7 +6164,7 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
     cancelAnimationFrame(raf);
     const from=proxy.t;
     if(reduce()||Math.abs(to-from)<0.001){ proxy.t=to; apply(to); done&&done(); return; }
-    const dur=Math.max(420, Math.abs(to-from)*2100);
+    const dur=Math.max(420, Math.abs(to-from)*2000); /* full drawer open or Back to tower: ~2s, one shot */
     const t0=performance.now();
     (function frame(now){
       const u=Math.min(1,(now-t0)/dur);
@@ -6354,6 +6354,12 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
   dp.addEventListener('click', e=>{
     const b=e.target.closest&&e.target.closest('[data-hot]');
     if(b){ enter(b.dataset.hot); return; }
+    if(e.target.closest&&e.target.closest('#dpBook')){
+      const lv=(document.getElementById('dpLv').textContent||'').trim();
+      const c=window.__cindy||{};
+      if(c.openBook) c.openBook('Type A'+(lv?' · '+lv:'')+' · 649 sq ft · 2 bed · 2 bath', 'Residences');
+      return;
+    }
     if(e.target.closest&&e.target.closest('#dpBack')) back();
   });
   dp.querySelectorAll('[data-hot]').forEach(b=>{
@@ -6404,6 +6410,58 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
     index:()=>current,
     progress:()=>proxy.t
   };
+})();
+</script>
+<script>
+(function(){
+  /* First-load auto-demo: after the short dusk opening settles, the Residences band (L11–L13, Type A)
+     slides out into the Type A plan on its own, once per visit. Any tap, drag, wheel, key or scroll
+     before it starts cancels it; input during the slide reverses it and hands the tower back. */
+  const C=()=>window.__cindy||{};
+  const RES=5, SETTLE=900;
+  let touched=false, auto=false, tries=0;
+  try{
+    if(/[?&]noauto\b/.test(location.search)||sessionStorage.getItem('autoslide-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  }catch(e){ return; }
+  function onInput(e){
+    if(auto){
+      const fd=C().floorDrawer;
+      if(fd&&fd.phase()==='go'){ auto=false; fd.close(); }
+      else auto=false;
+      return;
+    }
+    touched=true;
+  }
+  ['pointerdown','touchstart','wheel','keydown'].forEach(t=>window.addEventListener(t,onInput,{capture:true,passive:true}));
+  window.addEventListener('scroll',()=>{ if(scrollY>40) onInput(); },{passive:true});
+  function stop(){ ['pointerdown','touchstart','wheel','keydown'].forEach(t=>window.removeEventListener(t,onInput,true)); }
+  function free(){
+    const T=window.__tower, b=document.body;
+    if(!T||T.mode!=='tower'||(T.cur&&T.cur()>=0)) return false;
+    if(b.classList.contains('touring')||b.classList.contains('drawer-on')) return false;
+    const on=id=>{ const e=document.getElementById(id); return e&&(e.classList.contains('on')||e.classList.contains('open')); };
+    return !(on('tour')||on('book')||on('unitA')||on('taGal')||on('taLb')||on('shortlist')||on('finder'));
+  }
+  (function wait(){
+    if(touched){ stop(); return; }
+    const c=C(), od=c.openingDone, fd=c.floorDrawer;
+    const ready=fd&&window.__tower&&window.__tower.dbg&&(!od||od());
+    if(!ready){ if(++tries<240) return setTimeout(wait,250); stop(); return; }
+    setTimeout(()=>{
+      if(touched||document.hidden||scrollY>40||!free()){ stop(); return; }
+      try{ sessionStorage.setItem('autoslide-seen','1'); }catch(e){}
+      auto=true;
+      document.body.classList.add('autoslide');
+      fd.open(RES);
+      (function watch(){
+        const ph=fd.phase();
+        if(ph==='go') return setTimeout(watch,120);
+        auto=false; stop(); document.body.classList.remove('autoslide');
+      })();
+    }, SETTLE);
+  })();
+  window.__cindy=window.__cindy||{};
+  window.__cindy.autoSlide={touched:()=>touched,running:()=>auto};
 })();
 </script>
 </body>
