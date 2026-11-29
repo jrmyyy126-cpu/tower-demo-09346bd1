@@ -5879,5 +5879,77 @@ body.touring #shortPill{opacity:0!important;pointer-events:none!important}
     o.disconnect()},{rootMargin:'400px'}).observe(document.getElementById('highlights'));
 })();
 </script>
+
+<style>
+#wb{margin-top:14px;padding:14px 14px 12px;border-radius:20px;background:rgba(10,15,26,.78);border:1px solid rgba(232,180,106,.32);box-shadow:0 10px 40px rgba(0,0,0,.35);position:relative;opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+#wb.in{opacity:1;transform:none}
+#wb .wb-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 26px 10px 0}
+#wb .wb-h b{font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.15}
+#wb .wb-h span{font-size:12px;color:var(--gold2);white-space:nowrap}
+#wb .wb-x{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+#wb ol{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:s}
+#wb li{position:relative;padding-top:12px;font-size:11.5px;line-height:1.25;color:var(--mute)}
+#wb li:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+#wb li.ok{color:var(--cream)}#wb li.ok:before{background:linear-gradient(90deg,#f3cf93,#d99a4e)}
+#wb li.ok i{color:var(--gold2)}#wb li i{font-style:normal;margin-right:4px}
+#wb li.nx:before{background:linear-gradient(90deg,rgba(243,207,147,.55),rgba(255,255,255,.12))}
+#wb .wb-a{display:flex;gap:8px}
+#wb .wb-a .btn{margin:0;height:42px;font-size:13.5px;padding:0 14px;width:auto}
+#wb .wb-a .btn-ghost{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;justify-content:center}
+#wb .wb-a .btn-gold{flex:1.15 1 0}
+#heroCopy.wb-on > p{display:none}
+#heroCopy.wb-on .hero-actions{display:none}
+@media(prefers-reduced-motion:reduce){#wb{transition:none}}
+</style>
+<script>
+(function(){
+  /* Your journey: remembers what a visitor explored (floors, Type A, booking) and, when they come back, turns the hero into a "pick up where you left off" card with a 3-step progress bar and the next step as the main button. DOM only, no rendering cost. */
+  const KEY='pn-journey'; let J;
+  try{ J=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ J={}; }
+  J.floors=Array.isArray(J.floors)?J.floors:[]; J.visits=J.visits||0;
+  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(J)); }catch(e){} };
+  let fresh=false; try{ fresh=!sessionStorage.getItem('pn-sess'); sessionStorage.setItem('pn-sess','1'); }catch(e){}
+  const returning=J.visits>=1&&fresh; if(fresh){ J.visits++; save(); }
+  const $=id=>document.getElementById(id), C=()=>window.__cindy||{};
+  /* tracking */
+  const lvN=t=>{ const m=String(t||'').match(/\d+/); return m?+m[0]:0; };
+  const shUse=$('shUse'), shLv=$('shLv'), sheet=$('sheet');
+  if(shUse) new MutationObserver(()=>{ const u=shUse.textContent.trim(), n=lvN(shLv&&shLv.textContent); if(!u||!n) return;
+    J.floors=[{u,n}].concat(J.floors.filter(f=>!(f.u===u&&f.n===n))).slice(0,3); save(); }).observe(shUse,{childList:true,characterData:true,subtree:true});
+  const ua=$('unitA'), tg=$('taGal');
+  [ua,tg].forEach(el=>{ if(el) new MutationObserver(()=>{ if(!J.typeA&&(el.classList.contains('on')||getComputedStyle(el).display!=='none')){ J.typeA=1; save(); } }).observe(el,{attributes:true,attributeFilter:['class','style']}); });
+  const bd=$('bDone'); if(bd) new MutationObserver(()=>{ if(!bd.hidden&&!J.booked){ J.booked=1; save(); } }).observe(bd,{attributes:true,attributeFilter:['hidden']});
+  window.__cindy=window.__cindy||{}; window.__cindy.journey=()=>JSON.parse(JSON.stringify(J));
+  if(!returning) return;
+  const sl=()=>{ try{ return C().shortlist?C().shortlist.get():[]; }catch(e){ return []; } };
+  if(!J.floors.length&&!J.typeA&&!sl().length) return;
+  const copy=$('heroCopy'); if(!copy) return;
+  function stackBtn(f){ return [...document.querySelectorAll('#stack button')].find(b=>{ const u=b.querySelector('.use'), l=b.querySelector('.lvl'); if(!u||!l) return false; const ns=(l.textContent.match(/\d+/g)||[]).map(Number); return u.textContent.trim()===f.u&&f.n>=ns[0]&&f.n<=(ns[ns.length-1]||ns[0]); }); }
+  function build(){
+    const f=J.floors.find(stackBtn), n=sl().length;
+    const s1=!!(J.floors.length||n), s2=!!J.typeA, s3=!!J.booked;
+    const steps=[[s1,'Explore floors'],[s2,'Step inside Type A'],[s3,'Book a viewing']];
+    const next=steps.findIndex(x=>!x[0]);
+    const done=steps.filter(x=>x[0]).length;
+    const w=document.createElement('div'); w.id='wb'; w.setAttribute('role','region'); w.setAttribute('aria-label','Your journey');
+    w.innerHTML='<button class="wb-x" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'+
+      '<div class="wb-h"><b>Pick up where you left off</b><span>'+done+' of 3 done</span></div>'+
+      '<ol>'+steps.map((x,i)=>'<li class="'+(x[0]?'ok':(i===next?'nx':''))+'"><i>'+(x[0]?'\u2713':(i+1))+'</i>'+x[1]+'</li>').join('')+'</ol>'+
+      '<div class="wb-a"></div>';
+    const a=w.querySelector('.wb-a');
+    const mk=(cls,txt,fn)=>{ const b=document.createElement('button'); b.className='btn '+cls; b.textContent=txt; b.onclick=fn; a.appendChild(b); return b; };
+    if(f) mk('btn-ghost','\u21BA '+f.u+' \u00b7 L'+f.n,()=>{ const b=stackBtn(f); b&&b.click(); });
+    else mk('btn-ghost','Explore floors',()=>{ const e=$('exploreBtn'); e&&e.click(); });
+    if(next===1||(next===-1&&!s2)) mk('btn-gold','Step inside Type A',()=>C().openUnitA&&C().openUnitA());
+    else mk('btn-gold',n?('Book my '+n+' saved floor'+(n>1?'s':'')):'Book a viewing',()=>{ if(n&&C().shortlist&&C().shortlist.open) C().shortlist.open(); else C().openBook&&C().openBook('Welcome back'); });
+    w.querySelector('.wb-x').onclick=()=>{ w.classList.remove('in'); setTimeout(()=>{ w.remove(); copy.classList.remove('wb-on'); },400); };
+    const eb=copy.querySelector('.eyebrow'); if(eb){ eb.dataset.orig=eb.textContent; eb.textContent='Welcome back'; }
+    copy.classList.add('wb-on'); copy.appendChild(w);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('in')));
+  }
+  let tries=0;
+  (function wait(){ const od=C().openingDone; if((od&&!od())||!C().openBook){ if(++tries<80) return setTimeout(wait,250); } setTimeout(build,350); })();
+})();
+</script>
 </body>
 </html>
