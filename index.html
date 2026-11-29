@@ -6497,56 +6497,63 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
   };
 })();
 </script>
+<style>
+/* Opt-in Type A: the gold hero action slides the Residences floor open into the 3D plan. */
+#heroCopy .hero-actions #slideBtn{height:58px;padding:0 22px 0 7px;gap:12px;position:relative;overflow:hidden;text-align:left;box-shadow:0 10px 36px rgba(232,160,80,.38)}
+#slideBtn .sb-th{width:44px;height:44px;border-radius:99px;flex:none;background:#2a2118 center/155% no-repeat;box-shadow:inset 0 0 0 2px rgba(26,16,6,.18),0 2px 8px rgba(26,16,6,.25)}
+#slideBtn .sb-tx{display:flex;flex-direction:column;line-height:1.15}
+#slideBtn .sb-tx b{font-size:15px;font-weight:700;letter-spacing:.01em}
+#slideBtn .sb-tx small{font-size:11.5px;font-weight:600;opacity:.72;letter-spacing:.03em;margin-top:2px}
+#slideBtn .sb-ar{margin-left:4px;font-size:18px;transition:transform .3s ease}
+#slideBtn:hover .sb-ar{transform:translateX(3px)}
+#slideBtn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:skewX(-18deg);pointer-events:none;opacity:0}
+#slideBtn.sheen::after{animation:sbSheen 1.6s ease-in-out 2}
+@keyframes sbSheen{0%{left:-60%;opacity:1}70%,100%{left:130%;opacity:1}}
+#heroCopy .hero-actions #exploreBtn{display:none}
+@media (max-width:640px){#heroCopy .hero-actions #slideBtn{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){#slideBtn.sheen::after{animation:none}}
+</style>
 <script>
 (function(){
-  /* First-load auto-demo: after the short dusk opening settles, the Residences band (L11–L13, Type A)
-     slides out into the Type A plan on its own, once per visit. Any tap, drag, wheel, key or scroll
-     before it starts cancels it; input during the slide reverses it and hands the tower back. */
+  /* No auto-play: the visitor chooses to slide a floor open. Residences (L11–L13) is the Type A band. */
+  const RES=5;
   const C=()=>window.__cindy||{};
-  const RES=5, SETTLE=900;
-  let touched=false, auto=false, tries=0;
-  try{
-    if(/[?&]noauto\b/.test(location.search)||sessionStorage.getItem('autoslide-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  }catch(e){ return; }
-  function onInput(e){
-    if(auto){
+  const acts=document.querySelector('#heroCopy .hero-actions');
+  if(acts&&!document.getElementById('slideBtn')){
+    const b=document.createElement('button');
+    b.className='btn btn-gold'; b.id='slideBtn'; b.type='button';
+    b.setAttribute('aria-label','See inside Type A: slide the Residences floor open into the 3D plan');
+    b.innerHTML='<span class="sb-th" aria-hidden="true"></span><span class="sb-tx"><b>See inside Type A</b><small>Slide a floor open · 3D plan</small></span><span class="sb-ar" aria-hidden="true">\u2192</span>';
+    acts.insertBefore(b, acts.firstChild);
+    /* the gold is reserved for this one action */
+    acts.querySelectorAll('.btn-gold').forEach(x=>{ if(x!==b){ x.classList.remove('btn-gold'); x.classList.add('btn-ghost'); } });
+    try{
+      const j=JSON.parse(document.getElementById('taImgs').textContent);
+      if(j.iso) b.querySelector('.sb-th').style.backgroundImage='url(data:image/webp;base64,'+j.iso+')';
+    }catch(e){}
+    b.addEventListener('click', ()=>{
       const fd=C().floorDrawer;
-      if(fd&&fd.phase()==='go'){ auto=false; fd.close(); }
-      else auto=false;
-      return;
-    }
-    touched=true;
+      if(fd) fd.open(RES);
+      else { const e=document.getElementById('exploreBtn'); e&&e.click(); }
+    });
+    /* one quiet sheen once the opening has settled, then nothing */
+    let n=0;
+    (function wait(){
+      const od=C().openingDone;
+      if(od&&!od()&&++n<120) return setTimeout(wait,250);
+      setTimeout(()=>{ b.classList.add('sheen'); setTimeout(()=>b.classList.remove('sheen'),3400); }, 600);
+    })();
   }
-  ['pointerdown','touchstart','wheel','keydown'].forEach(t=>window.addEventListener(t,onInput,{capture:true,passive:true}));
-  window.addEventListener('scroll',()=>{ if(scrollY>40) onInput(); },{passive:true});
-  function stop(){ ['pointerdown','touchstart','wheel','keydown'].forEach(t=>window.removeEventListener(t,onInput,true)); }
-  function free(){
-    const T=window.__tower, b=document.body;
-    if(!T||T.mode!=='tower'||(T.cur&&T.cur()>=0)) return false;
-    if(b.classList.contains('touring')||b.classList.contains('drawer-on')) return false;
-    const on=id=>{ const e=document.getElementById(id); return e&&(e.classList.contains('on')||e.classList.contains('open')); };
-    return !(on('tour')||on('book')||on('unitA')||on('taGal')||on('taLb')||on('shortlist')||on('finder'));
-  }
-  (function wait(){
-    if(touched){ stop(); return; }
-    const c=C(), od=c.openingDone, fd=c.floorDrawer;
-    const ready=fd&&window.__tower&&window.__tower.dbg&&(!od||od());
-    if(!ready){ if(++tries<240) return setTimeout(wait,250); stop(); return; }
-    setTimeout(()=>{
-      if(touched||document.hidden||scrollY>40||!free()){ stop(); return; }
-      try{ sessionStorage.setItem('autoslide-seen','1'); }catch(e){}
-      auto=true;
-      document.body.classList.add('autoslide');
-      fd.open(RES);
-      (function watch(){
-        const ph=fd.phase();
-        if(ph==='go') return setTimeout(watch,120);
-        auto=false; stop(); document.body.classList.remove('autoslide');
-      })();
-    }, SETTLE);
-  })();
-  window.__cindy=window.__cindy||{};
-  window.__cindy.autoSlide={touched:()=>touched,running:()=>auto};
+  /* "View floor plan →" on a floor card slides that floor open into the 3D plan (not the old flat plan). */
+  document.addEventListener('click', e=>{
+    const t=e.target.closest&&e.target.closest('#shPlan');
+    if(!t) return;
+    const fd=C().floorDrawer, T=window.__tower;
+    const i=T&&typeof T.cur==='function'?T.cur():-1;
+    if(!fd||i<0) return; /* fall back to the original handler */
+    e.preventDefault(); e.stopPropagation();
+    fd.open(i);
+  }, true);
 })();
 </script>
 </body>
