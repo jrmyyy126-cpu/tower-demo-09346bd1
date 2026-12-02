@@ -6666,7 +6666,7 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
       if(non){
         const m=row.querySelector('.meta');
         if(h2) h2.textContent=use;
-        if(meta) meta.textContent=m?m.innerHTML.split(/<br\s*\/?>/i).map(x=>x.replace(/<[^>]+>/g,'').replace(/&/g,'&').trim()).filter(Boolean).join(' \u00b7 '):'';
+        if(meta) meta.textContent=m?m.innerHTML.split(/<br\s*\/?>/i).map(x=>x.replace(/<[^>]+>/g,'').replace(/\x26amp;/g,'\x26').trim()).filter(Boolean).join(' \u00b7 '):'';
         if(note) note.textContent='Detailed plans for this level aren\u2019t part of the concept demo yet.';
         if(book) book.textContent='Enquire about this level';
         dp.setAttribute('aria-label',use+' level');
