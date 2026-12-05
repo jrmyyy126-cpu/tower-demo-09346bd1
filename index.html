@@ -4521,7 +4521,7 @@ function __rcLampGeo(front){let B=__rcBuf(),w=[1,1,1],hl=2.3;
  return __rcGeo(B.P,B.N,null,B.C)}
 function __rcGlowGeo(front){let B=__rcBuf(),hl=2.3,q=(x,y,z,h,n)=>__rcQuad(B,[x,y-h,z-h],[x,y-h,z+h],[x,y+h,z+h],[x,y+h,z-h],[n,0,0],[[0,0],[1,0],[1,1],[0,1]],[1,1,1]);
  [-1,1].forEach(sg=>front?q(hl+.04,.7,sg*.55,.5,1):q(-hl-.04,.84,sg*.55,.42,-1));return __rcGeo(B.P,B.N,B.U,B.C)}
-function __rcCars(s,r,low){let RC=Xs(9090),cars=[],pal=[15263976,13225168,10092710,7238520,9317163,11549230,3104138,4090211,13153674,7028522,14275523,4872824];
+function __rcCars(s,r,low){let RC=Xs(9090),cars=[],pal=[15263976,13225168,10133158,7238520,9317163,11549230,3104138,4090211,13153674,7028522,14275523,4872824];
  r.street=__rcStreet(s,r,low);
  let lanes=[{ax:'x',c:28.2,dir:1,min:-330,max:330,mo:26.9},{ax:'x',c:31.8,dir:-1,min:-330,max:330,mo:33.1},{ax:'z',c:70.2,dir:-1,min:-380,max:120,mo:71.4},{ax:'z',c:73.8,dir:1,min:-380,max:120,mo:72.6},{ax:'z',c:-73.8,dir:-1,min:-380,max:120,mo:-72.6},{ax:'z',c:-70.2,dir:1,min:-380,max:120,mo:-71.4}];
  let nm=low?[5,5,2,2,1,1]:[8,8,3,3,3,3],nmo=low?[2,1,0,0,0,0]:[3,3,1,1,0,1];
@@ -6971,5 +6971,206 @@ body.drawer-on #ctaDock{opacity:0!important;pointer-events:none!important}
   }
 })();
 </script>
+<style>
+/* Home Match: a three-tap guided finder. The 3D tower answers live behind the panel, then a match card leads to a demo viewing request. */
+#match{position:fixed;inset:0;z-index:62;display:none;pointer-events:none}
+#match.on{display:block}
+#match .m-panel{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;max-height:60svh;overflow:auto;border-radius:26px 26px 0 0;padding:12px 20px calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(180deg,rgba(16,23,38,.97),rgba(8,12,21,.98));border:1px solid rgba(232,180,106,.28);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#match.open .m-panel{transform:none}
+#match .m-top{display:flex;align-items:center;gap:12px;margin:2px 0 14px}
+#match .m-prog{flex:1;display:flex;gap:6px}
+#match .m-prog i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+#match .m-prog i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#f3cf93,#d99a4e);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#match .m-prog i.on::after{transform:scaleX(1)}
+#match .m-x,#match .m-bk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--ink,#f4efe6)}
+#match .m-bk[hidden]{display:none}
+#match .m-step{animation:mIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes mIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#match h3{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.05;margin:6px 0 6px}
+#match h3 em{color:var(--gold2,#f3cf93)}
+#match .m-sub{color:var(--mute);font-size:13.5px;line-height:1.5;margin:0 0 14px}
+#match .m-opts{display:grid;gap:8px}
+#match .m-opt{text-align:left;padding:13px 15px;border-radius:16px;border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.035);display:grid;grid-template-columns:34px 1fr;gap:2px 12px;align-items:center;color:inherit;transition:border-color .2s,background .2s,transform .2s}
+#match .m-opt:hover{border-color:rgba(232,180,106,.5);background:rgba(232,180,106,.07)}
+#match .m-opt:active{transform:scale(.985)}
+#match .m-opt[aria-pressed="true"]{border-color:#e8b46a;background:rgba(232,180,106,.12)}
+#match .m-ic{grid-row:span 2;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(232,180,106,.12);color:#f3cf93;font-size:16px}
+#match .m-opt b{font-weight:600;font-size:15px}
+#match .m-opt span:not(.m-ic){color:var(--mute);font-size:12.5px;line-height:1.4}
+#match .m-think{display:flex;align-items:center;gap:14px;padding:26px 4px}
+#match .m-ring{width:40px;height:40px;border-radius:50%;border:2px solid rgba(232,180,106,.2);border-top-color:#e8b46a;animation:mSpin .8s linear infinite}
+@keyframes mSpin{to{transform:rotate(360deg)}}
+#match .m-why{list-style:none;padding:0;margin:4px 0 16px;display:grid;gap:7px}
+#match .m-why li{display:flex;gap:10px;font-size:13.5px;line-height:1.45;color:rgba(244,239,230,.88)}
+#match .m-why li::before{content:"✦";color:#e8b46a;font-size:11px;line-height:1.9}
+#match .m-lv{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+#match .m-acts{display:flex;flex-wrap:wrap;gap:8px}
+#match .m-acts .btn{height:48px}
+#match .m-acts .btn-gold{flex:1 1 100%}
+#match .m-acts .btn-ghost{flex:1 1 0;justify-content:center}
+#match .m-alt{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute)}
+#match .m-alt button{color:#f3cf93;font-size:12.5px;font-weight:600;text-align:right}
+#match .m-fine{font-size:11px;color:var(--mute);opacity:.8;margin-top:10px}
+@media (min-width:900px){
+  #match .m-panel{left:28px;right:auto;top:88px;bottom:28px;width:410px;max-height:none;border-radius:26px;border-bottom:1px solid rgba(232,180,106,.28);padding:16px 24px 22px;transform:translateX(-120%);display:flex;flex-direction:column}
+  #match.open .m-panel{transform:none}
+  #match .m-body{margin:auto 0}
+  #match h3{font-size:36px}
+}
+body.m-on #heroCopy,body.m-on #chips,body.m-on #ctaDock,body.m-on #sheet,body.m-on #floorTag,body.m-on #hoverTag,body.m-on #crumbs,body.m-on #shortPill,body.m-on .hx-cue{opacity:0!important;pointer-events:none!important;transition:opacity .3s}
+@media (max-width:899px){body.m-on #tod{opacity:0!important;pointer-events:none!important}}
+.hx-links #findBtn .m-badge{margin-left:8px;font-size:10px;font-weight:700;letter-spacing:.08em;padding:2px 7px;border-radius:99px;background:rgba(232,180,106,.18);color:#f3cf93;vertical-align:1px}
+@media (prefers-reduced-motion:reduce){#match .m-panel,#match .m-step{transition:none;animation:none}}
+</style>
+<div id="match" aria-hidden="true" role="dialog" aria-modal="false" aria-label="Find your home">
+  <div class="m-panel">
+    <div class="m-top">
+      <button class="m-bk" type="button" id="mBack" aria-label="Back" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="m-prog" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button class="m-x" type="button" id="mClose" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="m-body" id="mBody" aria-live="polite"></div>
+  </div>
+</div>
+<script>
+(function(){
+  /* Home Match: three taps (who, what matters, when) fly the 3D camera to the floor that fits, then end on a match card with one gold
+     "book a viewing" that arrives pre-filled. Uses only the floor data already on this page; booking stays in demo mode. */
+  const box=document.getElementById('match'), body=document.getElementById('mBody'); if(!box||!body) return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T=()=>window.__tower, C=()=>window.__cindy||{};
+  const F={ /* group index, booking interest, data shown (all already on this site) */
+    lobby:{g:0,name:'Lobby & Retail',lv:'Level 1',interest:'Retail',why:['Double-height arrival hall under a copper-lit canopy','A café and two retail units','About 530 m² per floor (sample)']},
+    work1:{g:1,name:'Workplace',lv:'Levels 2–4',interest:'Workplace',why:['Column-free office floors','Behind a fin-shaded glass skin','About 530 m² per floor (sample)']},
+    work2:{g:3,name:'Workplace',lv:'Levels 6–9',interest:'Workplace',why:['Premium floors with meeting suites','Corner executive offices','About 530 m² per floor (sample)']},
+    terrace:{g:4,name:'Sky Terrace',lv:'Levels 5, 10 and 14',interest:'Sky Terrace',why:['Open-air garden levels with planting and a warm-lit soffit','About 6 homes on each terrace floor','About 18 homes across the three terraces']},
+    res:{g:5,name:'Residences',lv:'Levels 11–13',interest:'Residences',why:['Corner-glazed homes','Only two residences per floor','Type A sample: 649 sq ft · 2 bed · 2 bath']},
+    sky:{g:7,name:'Sky Residences',lv:'Levels 15–17',interest:'Sky Residences',why:['The highest homes in the tower','About 4 homes each on Levels 15 and 16','Crowned by the Penthouse Suite, with 2 homes']}
+  };
+  const Q1={eye:'Find your home · 1 of 3',h:'Who is it <em>for</em>?',sub:'Three taps. The tower will show you the floor that fits.',opts:[
+    {k:'home',ic:'⌂',b:'A home',s:'For me, us or the family'},
+    {k:'work',ic:'◧',b:'A workspace',s:'Office and retail floors, Levels 1–9'},
+    {k:'look',ic:'▶',b:'Just looking',s:'Watch the 40-second tour instead'}]};
+  const Q2={home:{eye:'Find your home · 2 of 3',h:'What matters <em>most</em>?',sub:'Pick one. Watch the tower move to it.',opts:[
+      {k:'sky',ic:'↑',b:'The highest view',s:'Sky Residences, Levels 15–17'},
+      {k:'terrace',ic:'❀',b:'A garden on my floor',s:'Sky Terrace floors, Levels 5, 10 and 14'},
+      {k:'res',ic:'◇',b:'A quiet floor, few neighbours',s:'Residences, two homes per floor'},
+      {k:'resA',ic:'✦',b:'A home I can step inside now',s:'Type A sample · 649 sq ft · 2 bed · 2 bath'}]},
+    work:{eye:'Find your space · 2 of 3',h:'What kind of <em>space</em>?',sub:'Pick one. Watch the tower move to it.',opts:[
+      {k:'work2',ic:'◆',b:'Meeting suites and executive offices',s:'Premium workplace, Levels 6–9'},
+      {k:'work1',ic:'▦',b:'Column-free open floors',s:'Workplace, Levels 2–4'},
+      {k:'lobby',ic:'◫',b:'A shopfront at street level',s:'Lobby & Retail, Level 1'}]}};
+  const Q3={eye:'Almost there · 3 of 3',h:'When could you <em>visit</em>?',sub:'We’ll pre-fill your viewing request. You can change it later.',opts:[
+    {k:'weekday',ic:'◔',b:'A weekday',s:'Daytime, Monday to Friday'},
+    {k:'evening',ic:'☾',b:'An evening',s:'After work, at dusk'},
+    {k:'weekend',ic:'☀',b:'The weekend',s:'Saturday or Sunday'},
+    {k:'flex',ic:'∞',b:'Not sure yet',s:'Keep it flexible'}]};
+  const ALT={sky:'res',terrace:'sky',res:'terrace',resA:'sky',work2:'work1',work1:'work2',lobby:'work2'};
+  const st={step:0,who:'',want:'',when:''};
+  let offOn=false;
+
+  /* keep the tower visible beside / above the panel by shifting the 3D frame (no extra rendering cost) */
+  function frame(on){
+    const t=T(); if(!t||!t.dbg) return; const cam=t.dbg().cam; if(!cam||!cam.setViewOffset) return;
+    if(on){const w=innerWidth,h=innerHeight;if(w>=900)cam.setViewOffset(w,h,-Math.round(Math.min(250,w*.17)),0,w,h);else cam.setViewOffset(w,h,0,Math.round(h*.2),w,h);offOn=true}
+    else if(offOn){cam.clearViewOffset();offOn=false}
+    cam.updateProjectionMatrix();
+  }
+  addEventListener('resize',()=>{if(box.classList.contains('on'))frame(true)});
+  function fly(key){
+    const f=F[key==='resA'?'res':key], t=T(); if(!f||!t) return;
+    try{ if(t.mode==='plan'&&t.closePlan) t.closePlan(); t.selectGroup(f.g,true); }catch(e){}
+  }
+  function prog(n){box.querySelectorAll('.m-prog i').forEach((e,i)=>e.classList.toggle('on',i<n))}
+  function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&#38;','<':'&#60;','>':'&#62;','"':'&#34;'}[c]))}
+  function ask(q,onPick){
+    body.innerHTML='<div class="m-step"><div class="eyebrow">'+q.eye+'</div><h3>'+q.h+'</h3><p class="m-sub">'+q.sub+'</p><div class="m-opts">'+
+      q.opts.map(o=>'<button type="button" class="m-opt" data-k="'+o.k+'"><span class="m-ic" aria-hidden="true">'+o.ic+'</span><b>'+esc(o.b)+'</b><span>'+esc(o.s)+'</span></button>').join('')+'</div></div>';
+    body.querySelectorAll('.m-opt').forEach(b=>{
+      b.addEventListener('click',()=>{body.querySelectorAll('.m-opt').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));onPick(b.dataset.k)});
+    });
+  }
+  function render(){
+    document.getElementById('mBack').hidden=st.step===0||st.step>=3;
+    if(st.step===0){prog(0);ask(Q1,k=>{
+      if(k==='look'){close(true);setTimeout(()=>C().startTour&&C().startTour(),reduce?0:380);return}
+      st.who=k;st.step=1;prog(1);setTimeout(render,reduce?0:220)})}
+    else if(st.step===1){prog(1);ask(Q2[st.who],k=>{st.want=k;fly(k);st.step=2;prog(2);setTimeout(render,reduce?0:520)})}
+    else if(st.step===2){prog(2);ask(Q3,k=>{st.when=k;st.step=3;prog(3);think()})}
+  }
+  function think(){
+    document.getElementById('mBack').hidden=true;
+    body.innerHTML='<div class="m-step m-think"><div class="m-ring" aria-hidden="true"></div><div><div class="eyebrow">Matching</div><div class="m-sub" style="margin:4px 0 0">Finding the floor that fits you…</div></div></div>';
+    fly(st.want);
+    setTimeout(result,reduce?0:1100);
+  }
+  function result(alt){
+    const key=alt||st.want, f=F[key==='resA'?'res':key]; if(!f) return;
+    if(alt){fly(alt)}
+    const isRes=key==='res'||key==='resA', isHome=isRes||key==='sky'||key==='terrace';
+    const second=isRes?['typeA','Step inside Type A']:(isHome?['view','See your view']:['card','Open the floor card']);
+    const a=ALT[key], af=a&&F[a==='resA'?'res':a];
+    const whenTxt={weekday:'a weekday',evening:'an evening',weekend:'the weekend',flex:'a flexible time'}[st.when]||'a flexible time';
+    body.innerHTML='<div class="m-step"><div class="eyebrow">'+(alt?'Also worth a look':'Your best match')+'</div><h3>'+esc(f.name)+'</h3><div class="m-lv">'+esc(f.lv)+'</div>'+
+      '<ul class="m-why">'+f.why.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>'+
+      '<div class="m-acts"><button type="button" class="btn btn-gold" id="mBook">Request a viewing for '+esc(whenTxt)+'</button>'+
+      '<button type="button" class="btn btn-ghost" id="mSecond">'+second[1]+'</button><button type="button" class="btn btn-ghost" id="mAgain">Start over</button></div>'+
+      (af&&!alt?'<div class="m-alt"><span>Also consider: '+esc(af.name)+' · '+esc(af.lv)+'</span><button type="button" id="mAlt">Show me →</button></div>':'')+
+      '<div class="m-fine">Concept demo with sample data. Nothing is sent from this page.</div></div>';
+    document.getElementById('mBook').onclick=()=>book(f,key);
+    document.getElementById('mAgain').onclick=()=>{st.step=0;st.who=st.want=st.when='';render()};
+    const alb=document.getElementById('mAlt'); if(alb) alb.onclick=()=>result(a);
+    document.getElementById('mSecond').onclick=()=>{
+      const g=f.g; close(true);
+      if(second[0]==='typeA'){setTimeout(()=>{try{C().floorDrawer.open(5)}catch(e){}},reduce?0:420)}
+      else if(second[0]==='view'){setTimeout(()=>{try{T().selectGroup(g,true);setTimeout(()=>C().openView&&C().openView(),reduce?0:900)}catch(e){}},reduce?0:300)}
+      else {setTimeout(()=>{try{C().floorDrawer.open(g)}catch(e){}},reduce?0:420)}
+    };
+    try{localStorage.setItem('pn-match',JSON.stringify({k:key,when:st.when,t:Date.now()}))}catch(e){}
+  }
+  function book(f,key){
+    const pr={sky:'the highest view',terrace:'a garden on my floor',res:'a quiet floor',resA:'stepping inside Type A',work2:'meeting suites and executive offices',work1:'column-free open floors',lobby:'a street-level shopfront'}[key]||'';
+    close(true);
+    const cb=C(); if(!cb.openBook) return;
+    setTimeout(()=>{
+      cb.openBook('Home match: '+f.name+' ('+f.lv+')'+(pr?' · wants '+pr:''),f.interest);
+      const bk=document.getElementById('book'); if(!bk) return;
+      const days=[...bk.querySelectorAll('.days .opt')];
+      let pick=null;
+      if(st.when==='weekend') pick=days.find(d=>/^(Sat|Sun)\b/.test(d.textContent.trim()));
+      else if(st.when==='weekday'||st.when==='evening') pick=days.find(d=>/^(Mon|Tue|Wed|Thu|Fri)\b/.test(d.textContent.trim()));
+      else if(st.when==='flex') pick=days.find(d=>/Flexible/.test(d.textContent));
+      if(pick) pick.click();
+      if(st.when==='evening'){const ev=[...bk.querySelectorAll('#bSlot .opt')].find(o=>/Evening/.test(o.textContent)); if(ev) ev.click();}
+    },reduce?0:440);
+  }
+  function open(){
+    const c=C(); try{c.closeBook&&c.closeBook();c.closeFind&&c.closeFind();c.closeView&&document.body.classList.contains('viewing-out')&&c.closeView()}catch(e){}
+    if(scrollY>2) window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+    st.step=0;st.who=st.want=st.when='';render();
+    box.classList.add('on');box.setAttribute('aria-hidden','false');document.body.classList.add('m-on');frame(true);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add('open')));
+  }
+  function close(keep){
+    if(!box.classList.contains('on')) return;
+    box.classList.remove('open');box.setAttribute('aria-hidden','true');document.body.classList.remove('m-on');frame(false);
+    if(!keep){try{const t=T();t.deselect&&t.deselect();t.goPreset&&t.goPreset('home',1.4)}catch(e){}}
+    setTimeout(()=>{if(!box.classList.contains('open'))box.classList.remove('on')},reduce?0:520);
+  }
+  document.getElementById('mClose').onclick=()=>close(false);
+  document.getElementById('mBack').onclick=()=>{if(st.step>0&&st.step<3){st.step--;render()}};
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on')&&!document.getElementById('book')?.classList.contains('on')){e.stopPropagation();close(false)}},true);
+
+  /* every "Find your home" entry point now opens Home Match */
+  const hook=el=>{if(!el||el.__m)return;el.__m=1;el.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();open()},true)};
+  const wire=()=>{hook(document.getElementById('findBtn'));document.querySelectorAll('#ctaDock [data-find]').forEach(hook);
+    const fb=document.getElementById('findBtn'); if(fb&&!fb.querySelector('.m-badge')){const s=document.createElement('span');s.className='m-badge';s.textContent='3 TAPS';fb.appendChild(s)}};
+  wire(); setTimeout(wire,1500); setTimeout(wire,4000);
+  window.__cindy=window.__cindy||{};
+  const keepOld=window.__cindy.openFind;
+  window.__cindy.openFind=open; window.__cindy.openMatch=open; window.__cindy.closeMatch=close; window.__cindy.oldFind=keepOld;
+})();
+</script>
+
 </body>
 </html>
